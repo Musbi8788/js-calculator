@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Calculator</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    padding: 20px;
+  }
+
+  .calculator {
+    background: #1e1e2e;
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4),
+                0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+    width: 100%;
+    max-width: 340px;
+  }
+
+  .display {
+    background: #14141f;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    text-align: right;
+    min-height: 110px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+  }
+
+  .history {
+    color: #6c6c8a;
+    font-size: 16px;
+    min-height: 20px;
+    word-wrap: break-word;
+    word-break: break-all;
+  }
+
+  .current {
+    color: #ffffff;
+    font-size: 42px;
+    font-weight: 300;
+    line-height: 1.2;
+    word-wrap: break-word;
+    word-break: break-all;
+    transition: font-size 0.15s ease;
+  }
+
+  .current.long {
+    font-size: 28px;
+  }
+
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  button {
+    height: 64px;
+    border: none;
+    border-radius: 12px;
+    font-size: 22px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    color: #ffffff;
+    background: #2a2a3e;
+    font-family: inherit;
+  }
+
+  button:hover {
+    background: #34344d;
+    transform: translateY(-1px);
+  }
+
+  button:active {
+    transform: translateY(0);
+    background: #3d3d5a;
+  }
+
+  button.operator {
+    background: #4a4a6a;
+  }
+
+  button.operator:hover {
+    background: #555578;
+  }
+
+  button.equals {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    grid-column: span 2;
+  }
+
+  button.equals:hover {
+    filter: brightness(1.1);
+  }
+
+  button.clear, button.backspace {
+    background: #b94c4c;
+  }
+
+  button.clear:hover, button.backspace:hover {
+    background: #c75858;
+  }
+</style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="display">
+      <div class="history" id="history"></div>
+      <div class="current" id="current">0</div>
+    </div>
+    <div class="buttons">
+      <button class="clear" data-action="clear">AC</button>
+      <button class="backspace" data-action="backspace">DEL</button>
+      <button class="operator" data-action="percent">%</button>
+      <button class="operator" data-action="divide">÷</button>
+
+      <button data-action="digit" data-value="7">7</button>
+      <button data-action="digit" data-value="8">8</button>
+      <button data-action="digit" data-value="9">9</button>
+      <button class="operator" data-action="multiply">×</button>
+
+      <button data-action="digit" data-value="4">4</button>
+      <button data-action="digit" data-value="5">5</button>
+      <button data-action="digit" data-value="6">6</button>
+      <button class="operator" data-action="subtract">−</button>
+
+      <button data-action="digit" data-value="1">1</button>
+      <button data-action="digit" data-value="2">2</button>
+      <button data-action="digit" data-value="3">3</button>
+      <button class="operator" data-action="add">+</button>
+
+      <button data-action="digit" data-value="0">0</button>
+      <button data-action="decimal">.</button>
+      <button class="equals" data-action="equals">=</button>
+    </div>
+  </div>
+
+<script>
+(function () {
+  const currentEl = document.getElementById('current');
+  const historyEl = document.getElementById('history');
+
+  let current = '0';
+  let previous = null;
+  let operator = null;
+  let waitingForOperand = false;
+
+  function formatNumber(n) {
+    if (n === Infinity || n === -Infinity || isNaN(n)) return 'Error';
+    const str = Number(n).toPrecision(12);
+    return parseFloat(str).toString();
+  }
+
+  function updateDisplay() {
+    currentEl.textContent = current;
+    if (current.length > 9) currentEl.classList.add('long');
+    else currentEl.classList.remove('long');
+
+    if (operator && previous !== null) {
+      const opSymbol = { add: '+', subtract: '−', multiply: '×', divide: '÷' }[operator];
+      historyEl.textContent = `${previous} ${opSymbol}`;
+    } else {
+      historyEl.textContent = '';
+    }
+  }
+
+  function inputDigit(d) {
+    if (waitingForOperand) {
+      current = d;
+      waitingForOperand = false;
+    } else {
+      current = current === '0' ? d : current + d;
+    }
+  }
+
+  function inputDecimal() {
+    if (waitingForOperand) {
+      current = '0.';
+      waitingForOperand = false;
+      return;
+    }
+    if (!current.includes('.')) {
+      current += '.';
+    }
+  }
+
+  function clearAll() {
+    current = '0';
+    previous = null;
+    operator = null;
+    waitingForOperand = false;
+  }
+
+  function backspace() {
+    if (waitingForOperand) return;
+    current = current.length > 1 ? current.slice(0, -1) : '0';
+    if (current === '-') current = '0';
+  }
+
+  function applyPercent() {
+    const value = parseFloat(current);
+    if (isNaN(value)) return;
+    current = formatNumber(value / 100);
+  }
+
+  const calc = {
+    add: (a, b) => a + b,
+    subtract: (a, b) => a - b,
+    multiply: (a, b) => a * b,
+    divide: (a, b) => b === 0 ? NaN : a / b,
+  };
+
+  function operate() {
+    if (operator == null || previous == null) return;
+    const a = parseFloat(previous);
+    const b = parseFloat(current);
+    const result = calc[operator](a, b);
+    current = formatNumber(result);
+    previous = null;
+    operator = null;
+    waitingForOperand = true;
+  }
+
+  function setOperator(nextOp) {
+    const value = parseFloat(current);
+    if (previous !== null && !waitingForOperand) {
+      operate();
+    }
+    operator = nextOp;
+    previous = formatNumber(value);
+    waitingForOperand = true;
+  }
+
+  function handleAction(action, value) {
+    switch (action) {
+      case 'digit':   inputDigit(value); break;
+      case 'decimal': inputDecimal(); break;
+      case 'clear':   clearAll(); break;
+      case 'backspace': backspace(); break;
+      case 'percent': applyPercent(); break;
+      case 'equals':  operate(); break;
+      case 'add': case 'subtract':
+      case 'multiply': case 'divide':
+        setOperator(action); break;
+    }
+    updateDisplay();
+  }
+
+  document.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      handleAction(btn.dataset.action, btn.dataset.value);
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const k = e.key;
+    if (/^[0-9]$/.test(k)) return handleAction('digit', k);
+    if (k === '.') return handleAction('decimal');
+    if (k === '+') return handleAction('add');
+    if (k === '-') return handleAction('subtract');
+    if (k === '*') return handleAction('multiply');
+    if (k === '/') { e.preventDefault(); return handleAction('divide'); }
+    if (k === 'Enter' || k === '=') return handleAction('equals');
+    if (k === 'Backspace') return handleAction('backspace');
+    if (k === 'Escape' || k === 'c' || k === 'C') return handleAction('clear');
+    if (k === '%') return handleAction('percent');
+  });
+
+  updateDisplay();
+})();
+</script>
+</body>
+</html>
